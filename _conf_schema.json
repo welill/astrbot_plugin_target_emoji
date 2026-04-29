@@ -1,0 +1,63 @@
+{
+    "target_qq_ids": {
+        "description": "目标QQ号列表",
+        "hint": "只有在此列表中的QQ号发消息，Bot才会贴表情。请一行一个QQ号。",
+        "type": "list",
+        "default": [
+            "123456789",
+            "987654321"
+        ]
+    },
+    "emoji_follow_prob": {
+        "description": "表情跟随概率",
+        "hint": "如果目标用户发了表情，Bot按此概率跟随贴同样的表情",
+        "type": "float",
+        "slider": {
+            "min": 0,
+            "max": 1,
+            "step": 0.001
+        },
+        "default": 0.8
+    },
+    "emoji_like_prob": {
+        "description": "主动贴表情概率",
+        "hint": "如果目标用户没发表情，Bot按此概率主动贴默认表情",
+        "type": "float",
+        "slider": {
+            "min": 0,
+            "max": 1,
+            "step": 0.001
+        },
+        "default": 1.0
+    },
+    "emotions_mapping_list": {
+        "description": "表情映射表",
+        "hint": "格式：“情绪名：表情ID1 表情ID2 ...”。默认只用到“默认”这一项即可。",
+        "type": "list",
+        "default": [
+            "默认：144 174 212 51 320"
+        ]
+    },
+    "max_emoji_count": {
+        "description": "最多贴表情数量",
+        "hint": "一次最多贴几个表情",
+        "type": "int",
+        "slider": {
+            "min": 1,
+            "max": 10,
+            "step": 1
+        },
+        "default": 3
+    },
+    "emoji_interval": {
+        "description": "贴表情间隔（秒）",
+        "hint": "贴多个表情时的时间间隔，显得更自然",
+        "type": "float",
+        "slider": {
+            "min": 0,
+            "max": 3,
+            "step": 0.1
+        },
+        "default": 0.5
+    }
+}

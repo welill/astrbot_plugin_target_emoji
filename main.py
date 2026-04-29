@@ -1,5 +1,6 @@
 import asyncio
 import random
+import re
 from typing import List, Dict
 
 from astrbot.api import logger
@@ -27,25 +28,64 @@ class PluginConfig:
         # 1. 解析目标QQ号
         raw_qq_list = self._get("target_qq_ids", [])
         self.target_qq_ids: List[int] = []
-        for qq_str in raw_qq_list:
+        for item in raw_qq_list:
+            # 支持直接写整数、字符串，或用空白/逗号分隔的数字串
+            if isinstance(item, int):
+                self.target_qq_ids.append(item)
+                continue
+            if isinstance(item, str):
+                s = item.strip()
+                # 如果整串是数字
+                if s.isdigit():
+                    self.target_qq_ids.append(int(s))
+                    continue
+                # 否则尝试按空白或逗号拆分
+                parts = re.split(r"[\s,，]+", s)
+                for p in parts:
+                    if p.isdigit():
+                        self.target_qq_ids.append(int(p))
+                continue
+            # 其它可转换类型的兜底处理
             try:
-                self.target_qq_ids.append(int(qq_str.strip()))
-            except:
+                self.target_qq_ids.append(int(item))
+            except Exception:
                 continue
         
         # 2. 解析表情列表 (只取第一组表情即可)
         raw_mapping = self._get("emotions_mapping_list", [])
-        self.emoji_pool: List[int] = [144] # 默认微笑
-        for line in raw_mapping:
-            if "：" in line:
-                try:
-                    _, id_part = line.split("：", 1)
-                    ids = [int(x.strip()) for x in id_part.strip().split() if x.strip().isdigit()]
-                    if ids:
-                        self.emoji_pool = ids
-                        break
-                except:
-                    continue
+        self.emoji_pool: List[int] = [144]  # 默认微笑
+        for entry in raw_mapping:
+            # 支持 dict 类型的配置（例如 YAML 中的 {emotion: "默认", emoji_ids: [144, 174] }）
+            if isinstance(entry, dict):
+                ids = []
+                if "emoji_ids" in entry and isinstance(entry["emoji_ids"], (list, tuple)):
+                    for v in entry["emoji_ids"]:
+                        try:
+                            ids.append(int(v))
+                        except Exception:
+                            continue
+                elif "emoji_ids" in entry and isinstance(entry["emoji_ids"], str):
+                    parts = re.split(r"[\s,，]+", entry["emoji_ids"].strip())
+                    for p in parts:
+                        if p.isdigit():
+                            ids.append(int(p))
+                if ids:
+                    self.emoji_pool = ids
+                    break
+
+            # 支持字符串格式："名字: 144 174" 或使用全角冒号
+            if isinstance(entry, str):
+                sep = '：' if '：' in entry else ':'
+                if sep in entry:
+                    try:
+                        _, id_part = entry.split(sep, 1)
+                        parts = re.split(r"[\s,，]+", id_part.strip())
+                        ids = [int(x) for x in parts if x.isdigit()]
+                        if ids:
+                            self.emoji_pool = ids
+                            break
+                    except Exception:
+                        continue
 
         # 3. 基础设置
         self.max_emoji_count: int = self._get("max_emoji_count", 3)

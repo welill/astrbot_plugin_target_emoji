@@ -14,10 +14,18 @@ from astrbot.core.platform.sources.aiocqhttp.aiocqhttp_message_event import (
 
 class PluginConfig:
     """插件配置管理类"""
-    def __init__(self, config: AstrBotConfig, context: Context):
-        # 从 AstrBot 总配置中读取本插件的配置（如果没有则使用默认值）
-        plugin_config = config.get("astrbot_plugin_target_emoji", {})
+    def __init__(self, context: Context):
+        # 尝试从 context 中获取配置
+        plugin_config = {}
+        try:
+            if hasattr(context, 'config'):
+                plugin_config = context.config.get("astrbot_plugin_target_emoji", {})
+            elif hasattr(context, 'astrbot_config'):
+                plugin_config = context.astrbot_config.get("astrbot_plugin_target_emoji", {})
+        except Exception as e:
+            logger.warning(f"读取插件配置失败，使用默认配置: {e}")
         
+        # 设置默认值
         self.target_qq_ids: List[int] = plugin_config.get("target_qq_ids", [])
         self.emotions_mapping_list: List[Dict] = plugin_config.get("emotions_mapping_list", [{"emotion": "默认", "emoji_ids": [144]}])
         self.max_emoji_count: int = plugin_config.get("max_emoji_count", 3)
@@ -35,15 +43,14 @@ class PluginConfig:
         if not target_emojis:
             target_emojis = [144]  # 默认微笑
             
-        # 随机抽取
         count = min(need_count, self.max_emoji_count, len(target_emojis))
         return random.sample(target_emojis, count)
 
 
 class TargetEmojiPlugin(Star):
-    def __init__(self, context: Context, config: AstrBotConfig):
+    def __init__(self, context: Context):
         super().__init__(context)
-        self.cfg = PluginConfig(config, context)
+        self.cfg = PluginConfig(context)  # 这里现在只传 context
 
     async def _emoji_like(
         self,
@@ -69,28 +76,25 @@ class TargetEmojiPlugin(Star):
     @filter.event_message_type(filter.EventMessageType.GROUP_MESSAGE)
     async def on_message(self, event: AiocqhttpMessageEvent):
         """群消息主监听逻辑"""
-        # 1. 如果是@机器人或命令，跳过
         if event.is_at_or_wake_command:
             return
 
-        # 2. 获取发送者QQ号
+        # 获取发送者QQ号
         try:
             sender_qq = event.sender.user_id
         except AttributeError:
-            # 兼容不同版本，尝试直接获取
             sender_qq = getattr(event, 'user_id', None)
         
         if not sender_qq:
             return
 
-        # 3. 核心判断：如果不是目标QQ号，直接退出
+        # 核心判断
         if sender_qq not in self.cfg.target_qq_ids:
             return
 
-        # 4. 是目标QQ号，开始执行贴表情逻辑
-        logger.info(f"检测到目标QQ号 {sender_qq} 发消息，准备贴表情")
+        logger.info(f"检测到目标QQ号 {sender_qq} 发消息")
 
-        # 逻辑A：如果对方发了表情，跟随他的表情
+        # 跟随表情逻辑
         chain = event.get_messages()
         emoji_ids = [seg.id for seg in chain if isinstance(seg, Face)]
         
@@ -98,7 +102,7 @@ class TargetEmojiPlugin(Star):
             await self._emoji_like(event, emoji_ids)
             return
 
-        # 逻辑B：如果对方没发表情，贴我们配置好的默认表情
+        # 默认表情逻辑
         if random.random() < self.cfg.emoji_like_prob:
             default_emojis = self.cfg.get_emoji_ids(need_count=self.cfg.max_emoji_count)
             await self._emoji_like(event, default_emojis)

@@ -1,0 +1,17 @@
+# 目标QQ号列表（只有这些人发消息才会贴表情）
+target_qq_ids:
+  - 123456789    # 替换为你想针对的QQ号
+  - 987654321
+
+# 情绪标签（如果不需要复杂情绪判断，只留一个默认即可）
+emotion_labels: ["默认"]
+
+# 表情映射（这里的 emoji_id 是QQ表情的数字ID）
+emotions_mapping_list:
+  - emotion: "默认"
+    emoji_ids: [144, 174, 212, 51]  # 微笑、呲牙、偷笑、可爱等
+
+# 其他设置
+max_emoji_count: 3          # 最多一次贴几个表情
+emoji_interval: 0.5         # 贴表情间隔（秒）
+emoji_like_prob: 1.0        # 贴表情概率（1.0为100%触发）

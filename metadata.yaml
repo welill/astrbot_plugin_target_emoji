@@ -1,0 +1,5 @@
+name: astrbot_plugin_target_emoji
+display_name: 特定人贴表情
+version: 1.0.0
+author: 你的名字
+desc: 只对群聊中特定的QQ号自动贴表情
